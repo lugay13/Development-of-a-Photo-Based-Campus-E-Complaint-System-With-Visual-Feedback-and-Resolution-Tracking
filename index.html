@@ -1,0 +1,735 @@
+import React, { useMemo, useState } from "react";
+import { Camera, ClipboardList, Filter, Search, ShieldCheck, User, Wrench, CheckCircle2, Clock3, XCircle, AlertTriangle, Bell, Image as ImageIcon } from "lucide-react";
+
+const categories = ["Facilities", "Safety", "Cleanliness", "Technology", "Other"];
+const priorities = ["Low", "Medium", "High"];
+const statuses = ["Pending", "In Progress", "Resolved", "Rejected"];
+
+const initialComplaints = [
+  {
+    id: "CMP-1001",
+    title: "Broken classroom chairs",
+    category: "Facilities",
+    priority: "Medium",
+    location: "Engineering Building - Room 204",
+    description: "Several chairs are damaged and unsafe for students to use.",
+    status: "Pending",
+    photo: "",
+    submittedBy: "student@campus.edu",
+    createdAt: "2026-03-25 09:15 AM",
+    updates: [
+      {
+        date: "2026-03-25 09:15 AM",
+        author: "System",
+        message: "Complaint submitted successfully.",
+      },
+    ],
+  },
+  {
+    id: "CMP-1002",
+    title: "Water leak near hallway",
+    category: "Safety",
+    priority: "High",
+    location: "Main Building - 2nd Floor",
+    description: "Water is leaking from the ceiling and the floor is slippery.",
+    status: "In Progress",
+    photo: "",
+    submittedBy: "faculty@campus.edu",
+    createdAt: "2026-03-24 01:30 PM",
+    updates: [
+      {
+        date: "2026-03-24 01:30 PM",
+        author: "System",
+        message: "Complaint submitted successfully.",
+      },
+      {
+        date: "2026-03-24 03:20 PM",
+        author: "Admin",
+        message: "Maintenance team has been assigned to inspect the issue.",
+      },
+    ],
+  },
+  {
+    id: "CMP-1003",
+    title: "Computer laboratory internet problem",
+    category: "Technology",
+    priority: "High",
+    location: "IT Laboratory",
+    description: "Internet connection is down in the laboratory during classes.",
+    status: "Resolved",
+    photo: "",
+    submittedBy: "staff@campus.edu",
+    createdAt: "2026-03-22 11:00 AM",
+    updates: [
+      {
+        date: "2026-03-22 11:00 AM",
+        author: "System",
+        message: "Complaint submitted successfully.",
+      },
+      {
+        date: "2026-03-22 01:10 PM",
+        author: "Admin",
+        message: "Issue verified and forwarded to ICT office.",
+      },
+      {
+        date: "2026-03-22 04:45 PM",
+        author: "Admin",
+        message: "Internet service restored. Complaint marked as resolved.",
+      },
+    ],
+  },
+];
+
+function getStatusClasses(status) {
+  if (status === "Pending") return "bg-amber-100 text-amber-700 border-amber-200";
+  if (status === "In Progress") return "bg-blue-100 text-blue-700 border-blue-200";
+  if (status === "Resolved") return "bg-emerald-100 text-emerald-700 border-emerald-200";
+  return "bg-rose-100 text-rose-700 border-rose-200";
+}
+
+function getPriorityClasses(priority) {
+  if (priority === "Low") return "bg-slate-100 text-slate-700";
+  if (priority === "Medium") return "bg-orange-100 text-orange-700";
+  return "bg-red-100 text-red-700";
+}
+
+function getStatusIcon(status) {
+  if (status === "Pending") return <Clock3 className="h-4 w-4" />;
+  if (status === "In Progress") return <Wrench className="h-4 w-4" />;
+  if (status === "Resolved") return <CheckCircle2 className="h-4 w-4" />;
+  return <XCircle className="h-4 w-4" />;
+}
+
+function StatCard({ title, value, icon, subtitle }) {
+  return (
+    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-slate-500">{title}</p>
+          <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">{value}</p>
+          <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+        </div>
+        <div className="rounded-2xl bg-slate-100 p-3 text-slate-700">{icon}</div>
+      </div>
+    </div>
+  );
+}
+
+function ComplaintCard({ complaint, onViewDetails }) {
+  return (
+    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-lg font-semibold text-slate-900">{complaint.title}</h3>
+            <span className="rounded-full border px-3 py-1 text-xs font-semibold text-slate-600">
+              {complaint.id}
+            </span>
+          </div>
+          <p className="mt-2 text-sm text-slate-600">{complaint.description}</p>
+          <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
+            <span className={`rounded-full px-3 py-1 ${getPriorityClasses(complaint.priority)}`}>
+              {complaint.priority} Priority
+            </span>
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">
+              {complaint.category}
+            </span>
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">
+              {complaint.location}
+            </span>
+          </div>
+          <p className="mt-4 text-xs text-slate-500">
+            Submitted by {complaint.submittedBy} • {complaint.createdAt}
+          </p>
+        </div>
+
+        <div className="flex flex-col items-start gap-3 lg:items-end">
+          <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${getStatusClasses(complaint.status)}`}>
+            {getStatusIcon(complaint.status)}
+            {complaint.status}
+          </span>
+          <button
+            onClick={() => onViewDetails(complaint)}
+            className="rounded-2xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+          >
+            View Details
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Timeline({ updates }) {
+  return (
+    <div className="space-y-4">
+      {updates.map((update, index) => (
+        <div key={`${update.date}-${index}`} className="flex gap-3">
+          <div className="mt-1 h-3 w-3 rounded-full bg-slate-900" />
+          <div>
+            <p className="text-sm font-semibold text-slate-800">{update.author}</p>
+            <p className="text-sm text-slate-600">{update.message}</p>
+            <p className="mt-1 text-xs text-slate-400">{update.date}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function CampusEComplaintSystem() {
+  const [currentUser, setCurrentUser] = useState({
+    name: "Juan Dela Cruz",
+    email: "student@campus.edu",
+    role: "User",
+    isAuthenticated: true,
+  });
+
+  const [complaints, setComplaints] = useState(initialComplaints);
+  const [selectedComplaint, setSelectedComplaint] = useState(initialComplaints[0]);
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [categoryFilter, setCategoryFilter] = useState("All");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [showAdminPanel, setShowAdminPanel] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
+  const [loginForm, setLoginForm] = useState({ email: "", password: "", name: "", role: "User" });
+  const [form, setForm] = useState({
+    title: "",
+    category: categories[0],
+    priority: priorities[0],
+    location: "",
+    description: "",
+    photo: "",
+  });
+  const [adminUpdate, setAdminUpdate] = useState({ status: "Pending", message: "" });
+
+  const visibleComplaints = useMemo(() => {
+    return complaints.filter((complaint) => {
+      const matchesStatus = statusFilter === "All" || complaint.status === statusFilter;
+      const matchesCategory = categoryFilter === "All" || complaint.category === categoryFilter;
+      const q = searchTerm.toLowerCase();
+      const matchesSearch =
+        complaint.title.toLowerCase().includes(q) ||
+        complaint.description.toLowerCase().includes(q) ||
+        complaint.location.toLowerCase().includes(q) ||
+        complaint.id.toLowerCase().includes(q);
+
+      if (currentUser.role === "Admin") {
+        return matchesStatus && matchesCategory && matchesSearch;
+      }
+
+      return (
+        complaint.submittedBy === currentUser.email &&
+        matchesStatus &&
+        matchesCategory &&
+        matchesSearch
+      );
+    });
+  }, [complaints, statusFilter, categoryFilter, searchTerm, currentUser]);
+
+  const stats = useMemo(() => {
+    const source = currentUser.role === "Admin"
+      ? complaints
+      : complaints.filter((item) => item.submittedBy === currentUser.email);
+
+    return {
+      total: source.length,
+      pending: source.filter((item) => item.status === "Pending").length,
+      progress: source.filter((item) => item.status === "In Progress").length,
+      resolved: source.filter((item) => item.status === "Resolved").length,
+    };
+  }, [complaints, currentUser]);
+
+  const handlePhotoUpload = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setForm((prev) => ({ ...prev, photo: reader.result }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSubmitComplaint = (event) => {
+    event.preventDefault();
+
+    const newComplaint = {
+      id: `CMP-${1000 + complaints.length + 1}`,
+      title: form.title,
+      category: form.category,
+      priority: form.priority,
+      location: form.location,
+      description: form.description,
+      status: "Pending",
+      photo: form.photo,
+      submittedBy: currentUser.email,
+      createdAt: new Date().toLocaleString(),
+      updates: [
+        {
+          date: new Date().toLocaleString(),
+          author: "System",
+          message: "Complaint submitted successfully.",
+        },
+      ],
+    };
+
+    setComplaints((prev) => [newComplaint, ...prev]);
+    setSelectedComplaint(newComplaint);
+    setForm({
+      title: "",
+      category: categories[0],
+      priority: priorities[0],
+      location: "",
+      description: "",
+      photo: "",
+    });
+  };
+
+  const handleAdminUpdate = () => {
+    if (!selectedComplaint || !adminUpdate.message.trim()) return;
+
+    const updatedComplaints = complaints.map((complaint) => {
+      if (complaint.id !== selectedComplaint.id) return complaint;
+
+      const updated = {
+        ...complaint,
+        status: adminUpdate.status,
+        updates: [
+          ...complaint.updates,
+          {
+            date: new Date().toLocaleString(),
+            author: "Admin",
+            message: adminUpdate.message,
+          },
+        ],
+      };
+
+      setSelectedComplaint(updated);
+      return updated;
+    });
+
+    setComplaints(updatedComplaints);
+    setAdminUpdate({ status: adminUpdate.status, message: "" });
+  };
+
+  const handleAuthSubmit = (event) => {
+    event.preventDefault();
+    setCurrentUser({
+      name: loginForm.name || (loginForm.role === "Admin" ? "Campus Admin" : "Juan Dela Cruz"),
+      email: loginForm.email || (loginForm.role === "Admin" ? "admin@campus.edu" : "student@campus.edu"),
+      role: loginForm.role,
+      isAuthenticated: true,
+    });
+  };
+
+  const handleLogout = () => {
+    setCurrentUser({ name: "", email: "", role: "User", isAuthenticated: false });
+  };
+
+  if (!currentUser.isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-slate-100 px-6 py-10 text-slate-800">
+        <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-2 lg:items-center">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-4 py-1 text-sm font-semibold text-blue-700">
+              <ShieldCheck className="h-4 w-4" />
+              Secure Campus Access
+            </span>
+            <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
+              Campus E-Complaint System
+            </h1>
+            <p className="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
+              Submit complaints with photo evidence, track progress in real time, and receive
+              visual feedback from the administration.
+            </p>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                <Camera className="h-8 w-8 text-slate-800" />
+                <h3 className="mt-4 text-lg font-semibold">Photo-Based Reporting</h3>
+                <p className="mt-2 text-sm text-slate-600">Attach visual evidence for clearer complaint documentation.</p>
+              </div>
+              <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                <ClipboardList className="h-8 w-8 text-slate-800" />
+                <h3 className="mt-4 text-lg font-semibold">Resolution Tracking</h3>
+                <p className="mt-2 text-sm text-slate-600">Monitor every complaint from submission to resolution.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-[28px] border border-slate-200 bg-white p-8 shadow-2xl">
+            <div className="mb-6 flex rounded-2xl bg-slate-100 p-1">
+              <button
+                onClick={() => setAuthMode("login")}
+                className={`flex-1 rounded-2xl px-4 py-2 text-sm font-semibold ${authMode === "login" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
+              >
+                Login
+              </button>
+              <button
+                onClick={() => setAuthMode("signup")}
+                className={`flex-1 rounded-2xl px-4 py-2 text-sm font-semibold ${authMode === "signup" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
+              >
+                Sign Up
+              </button>
+            </div>
+
+            <form onSubmit={handleAuthSubmit} className="space-y-4">
+              <div>
+                <label className="mb-1 block text-sm font-medium">Full Name</label>
+                <input
+                  value={loginForm.name}
+                  onChange={(e) => setLoginForm((prev) => ({ ...prev, name: e.target.value }))}
+                  className="w-full rounded-2xl border border-slate-300 px-4 py-3 outline-none transition focus:border-slate-500"
+                  placeholder="Enter your full name"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Email</label>
+                <input
+                  type="email"
+                  value={loginForm.email}
+                  onChange={(e) => setLoginForm((prev) => ({ ...prev, email: e.target.value }))}
+                  className="w-full rounded-2xl border border-slate-300 px-4 py-3 outline-none transition focus:border-slate-500"
+                  placeholder="name@campus.edu"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Password</label>
+                <input
+                  type="password"
+                  value={loginForm.password}
+                  onChange={(e) => setLoginForm((prev) => ({ ...prev, password: e.target.value }))}
+                  className="w-full rounded-2xl border border-slate-300 px-4 py-3 outline-none transition focus:border-slate-500"
+                  placeholder="Enter your password"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Role</label>
+                <select
+                  value={loginForm.role}
+                  onChange={(e) => setLoginForm((prev) => ({ ...prev, role: e.target.value }))}
+                  className="w-full rounded-2xl border border-slate-300 px-4 py-3 outline-none transition focus:border-slate-500"
+                >
+                  <option>User</option>
+                  <option>Admin</option>
+                </select>
+              </div>
+              <button className="w-full rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:opacity-90">
+                {authMode === "login" ? "Login to System" : "Create Account"}
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-100 text-slate-800">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-4 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Campus E-Complaint System</h1>
+            <p className="text-sm text-slate-500">Photo-Based Reporting with Visual Feedback and Resolution Tracking</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 rounded-2xl bg-slate-100 px-4 py-2 text-sm text-slate-700">
+              <User className="h-4 w-4" />
+              <span>{currentUser.name}</span>
+              <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-600">
+                {currentUser.role}
+              </span>
+            </div>
+            {currentUser.role === "Admin" && (
+              <button
+                onClick={() => setShowAdminPanel((prev) => !prev)}
+                className="rounded-2xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+              >
+                {showAdminPanel ? "Hide Admin Panel" : "Show Admin Panel"}
+              </button>
+            )}
+            <button
+              onClick={handleLogout}
+              className="rounded-2xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
+        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <StatCard title="Total Complaints" value={stats.total} icon={<ClipboardList className="h-6 w-6" />} subtitle="All submitted reports" />
+          <StatCard title="Pending" value={stats.pending} icon={<Clock3 className="h-6 w-6" />} subtitle="Waiting for review" />
+          <StatCard title="In Progress" value={stats.progress} icon={<Wrench className="h-6 w-6" />} subtitle="Currently being processed" />
+          <StatCard title="Resolved" value={stats.resolved} icon={<CheckCircle2 className="h-6 w-6" />} subtitle="Successfully completed" />
+        </section>
+
+        <section className="mt-8 grid gap-8 xl:grid-cols-[1.1fr_1fr]">
+          <div className="space-y-8">
+            <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="mb-6 flex items-center gap-3">
+                <Bell className="h-6 w-6 text-slate-700" />
+                <div>
+                  <h2 className="text-xl font-bold text-slate-900">Submit a Complaint</h2>
+                  <p className="text-sm text-slate-500">Fill out the form and attach a photo if available.</p>
+                </div>
+              </div>
+
+              <form onSubmit={handleSubmitComplaint} className="grid gap-4">
+                <div>
+                  <label className="mb-1 block text-sm font-medium">Complaint Title</label>
+                  <input
+                    required
+                    value={form.title}
+                    onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
+                    className="w-full rounded-2xl border border-slate-300 px-4 py-3 outline-none transition focus:border-slate-500"
+                    placeholder="Enter complaint title"
+                  />
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-sm font-medium">Category</label>
+                    <select
+                      value={form.category}
+                      onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
+                      className="w-full rounded-2xl border border-slate-300 px-4 py-3 outline-none transition focus:border-slate-500"
+                    >
+                      {categories.map((category) => (
+                        <option key={category}>{category}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-medium">Priority</label>
+                    <select
+                      value={form.priority}
+                      onChange={(e) => setForm((prev) => ({ ...prev, priority: e.target.value }))}
+                      className="w-full rounded-2xl border border-slate-300 px-4 py-3 outline-none transition focus:border-slate-500"
+                    >
+                      {priorities.map((priority) => (
+                        <option key={priority}>{priority}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-medium">Location</label>
+                  <input
+                    required
+                    value={form.location}
+                    onChange={(e) => setForm((prev) => ({ ...prev, location: e.target.value }))}
+                    className="w-full rounded-2xl border border-slate-300 px-4 py-3 outline-none transition focus:border-slate-500"
+                    placeholder="Example: Science Building - Room 102"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-medium">Description</label>
+                  <textarea
+                    required
+                    rows={5}
+                    value={form.description}
+                    onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
+                    className="w-full rounded-2xl border border-slate-300 px-4 py-3 outline-none transition focus:border-slate-500"
+                    placeholder="Describe the problem clearly..."
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-medium">Upload Photo Evidence</label>
+                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center transition hover:bg-slate-100">
+                    <ImageIcon className="h-8 w-8 text-slate-500" />
+                    <span className="mt-3 text-sm font-medium text-slate-700">Click to upload an image</span>
+                    <span className="mt-1 text-xs text-slate-500">PNG, JPG, or JPEG</span>
+                    <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
+                  </label>
+                  {form.photo && (
+                    <img src={form.photo} alt="Preview" className="mt-4 h-48 w-full rounded-3xl object-cover" />
+                  )}
+                </div>
+
+                <button className="rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:opacity-90">
+                  Submit Complaint
+                </button>
+              </form>
+            </div>
+
+            <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-900">Complaint Tracking Dashboard</h2>
+                  <p className="text-sm text-slate-500">Search, filter, and review complaint submissions.</p>
+                </div>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-3">
+                <div className="relative md:col-span-1">
+                  <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-full rounded-2xl border border-slate-300 py-3 pl-11 pr-4 outline-none transition focus:border-slate-500"
+                    placeholder="Search complaint"
+                  />
+                </div>
+
+                <div className="relative">
+                  <Filter className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="w-full rounded-2xl border border-slate-300 py-3 pl-11 pr-4 outline-none transition focus:border-slate-500"
+                  >
+                    <option>All</option>
+                    {statuses.map((status) => (
+                      <option key={status}>{status}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="relative">
+                  <AlertTriangle className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <select
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    className="w-full rounded-2xl border border-slate-300 py-3 pl-11 pr-4 outline-none transition focus:border-slate-500"
+                  >
+                    <option>All</option>
+                    {categories.map((category) => (
+                      <option key={category}>{category}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-4">
+                {visibleComplaints.length > 0 ? (
+                  visibleComplaints.map((complaint) => (
+                    <ComplaintCard
+                      key={complaint.id}
+                      complaint={complaint}
+                      onViewDetails={setSelectedComplaint}
+                    />
+                  ))
+                ) : (
+                  <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">
+                    No complaints found for the selected filters.
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-8">
+            <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-xl font-bold text-slate-900">Complaint Details</h2>
+              {selectedComplaint ? (
+                <div className="mt-5 space-y-5">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-lg font-semibold text-slate-900">{selectedComplaint.title}</h3>
+                      <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${getStatusClasses(selectedComplaint.status)}`}>
+                        {getStatusIcon(selectedComplaint.status)}
+                        {selectedComplaint.status}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-sm text-slate-600">{selectedComplaint.description}</p>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="rounded-2xl bg-slate-50 p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Category</p>
+                      <p className="mt-2 text-sm font-medium text-slate-800">{selectedComplaint.category}</p>
+                    </div>
+                    <div className="rounded-2xl bg-slate-50 p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Priority</p>
+                      <p className="mt-2 text-sm font-medium text-slate-800">{selectedComplaint.priority}</p>
+                    </div>
+                    <div className="rounded-2xl bg-slate-50 p-4 sm:col-span-2">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Location</p>
+                      <p className="mt-2 text-sm font-medium text-slate-800">{selectedComplaint.location}</p>
+                    </div>
+                  </div>
+
+                  {selectedComplaint.photo ? (
+                    <img src={selectedComplaint.photo} alt="Complaint Evidence" className="h-64 w-full rounded-3xl object-cover" />
+                  ) : (
+                    <div className="flex h-52 items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500">
+                      No photo attached for this complaint.
+                    </div>
+                  )}
+
+                  <div>
+                    <h4 className="text-base font-semibold text-slate-900">Resolution Tracking History</h4>
+                    <div className="mt-4 rounded-3xl bg-slate-50 p-5">
+                      <Timeline updates={selectedComplaint.updates} />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-slate-500">Select a complaint to view its details.</p>
+              )}
+            </div>
+
+            {currentUser.role === "Admin" && showAdminPanel && selectedComplaint && (
+              <div className="rounded-[28px] border border-blue-200 bg-white p-6 shadow-sm">
+                <div className="mb-4 flex items-center gap-3">
+                  <ShieldCheck className="h-6 w-6 text-blue-600" />
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-900">Admin Panel</h2>
+                    <p className="text-sm text-slate-500">Update complaint status and provide feedback.</p>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="mb-1 block text-sm font-medium">Update Status</label>
+                    <select
+                      value={adminUpdate.status}
+                      onChange={(e) => setAdminUpdate((prev) => ({ ...prev, status: e.target.value }))}
+                      className="w-full rounded-2xl border border-slate-300 px-4 py-3 outline-none transition focus:border-slate-500"
+                    >
+                      {statuses.map((status) => (
+                        <option key={status}>{status}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-medium">Resolution Feedback / Response</label>
+                    <textarea
+                      rows={4}
+                      value={adminUpdate.message}
+                      onChange={(e) => setAdminUpdate((prev) => ({ ...prev, message: e.target.value }))}
+                      className="w-full rounded-2xl border border-slate-300 px-4 py-3 outline-none transition focus:border-slate-500"
+                      placeholder="Enter update for the user..."
+                    />
+                  </div>
+                  <button
+                    onClick={handleAdminUpdate}
+                    className="w-full rounded-2xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:opacity-90"
+                  >
+                    Save Admin Update
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="rounded-[28px] border border-emerald-200 bg-emerald-50 p-6 shadow-sm">
+              <h2 className="text-lg font-bold text-emerald-900">Security and Access Note</h2>
+              <p className="mt-2 text-sm leading-6 text-emerald-800">
+                In a real deployment, this system should use secure authentication, database storage,
+                and row-level security so regular users can only access their own complaints while
+                administrators can manage all submitted reports.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
